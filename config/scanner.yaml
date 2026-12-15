@@ -1,0 +1,77 @@
+# Signal Gate AI — Scanner Configuration
+# Data Filter (LAYER 0): code thuần, $0 LLM cost
+
+scanner:
+  interval_seconds: 300  # 5 phút
+  max_symbols: 30        # TĂNG từ 8 → 30
+  batch_size: 6          # NEW: symbols per batch
+  multi_tf_candles: 100  # CONFIRM: giữ nguyên (chất lượng quan trọng)
+
+  symbols:
+    - ETHUSDT
+    - BTCUSDT
+    - SOLUSDT
+
+  timeframes:
+    primary: "15m"
+    confirm: "1h"
+
+  triggers:
+    ema_cross:
+      enabled: true
+      fast: 50
+      slow: 200
+    rsi_extreme:
+      enabled: true
+      overbought: 70               # 15m: RSI > 70 mới xem là overbought (chặt hơn)
+      oversold: 30                 # 15m: RSI < 30 mới xem là oversold (chặt hơn)
+    volume_spike:
+      enabled: true
+      multiplier: 2.0              # 15m: volume > 2x mới xem là spike (filter noise)
+    bollinger_squeeze:
+      enabled: true
+      width_threshold: 5.0   # Nới từ 4% → 5% (dễ trigger hơn)
+    macd_cross:
+      enabled: true
+    funding_rate_extreme:
+      enabled: true
+      threshold: 0.02        # Nới từ 3% → 2% (dễ trigger hơn)
+    # ── Triggers mới ──
+    adx_trend:
+      enabled: true
+      threshold: 25              # 15m: ADX > 25 mới xem là trend mạnh (chặt hơn)
+    ema_proximity:
+      enabled: true
+      threshold_pct: 2.5      # Nới từ 2% → 2.5% (dễ trigger hơn)
+
+  min_triggers_for_signal: 1  # GIẢM TỪ 2 → 1: Chỉ cần 1 trigger là tạo signal
+
+# ─── SYMBOL DISCOVERY ──────────────────────────────────
+# Thay vì hard-code symbols, AI Scout Agent sẽ khám phá coins "nóng"
+# Flow: fetchTickers() → code filter → Scout Agent (AI) → dynamic watchlist
+  discovery:
+    enabled: true                  # true = tự khám phá, false = dùng static symbols
+    base_symbols:                  # Luôn scan (BTC = compass thị trường)
+      - BTCUSDT
+    max_symbols: 50                # TĂNG từ 30 → 50: mở rộng pool symbols
+    min_volume_24h_usd: 10000000  # GIẢM từ $20M → $10M: mở rộng pool lên ~50-80 symbols
+    min_change_pct: 1.5            # GIẢM từ 2% → 1.5%: bắt được coins consolidation
+    top_candidates: 50             # TĂNG từ 30 → 50
+
+    # SymbolFilter — code filter thay thế AI Scout, $0 LLM cost
+    # Lấy ý tưởng từ katfather_trade/symbol_filter.py
+    filter:
+      primary:                     # Pass 1: lọc khung lớn (15m)
+        min_volume_usdt: 10000000  # GIẢM từ $20M → $10M: mở rộng pool
+        max_funding_rate: 0.02
+        min_atr_percent: 0.005
+        max_rsi: 95
+        min_rsi: 5
+        top_n: 40                  # TĂNG từ 25 → 40: giữ nhiều candidate hơn
+      confirm:                     # Pass 2: lọc khung nhỏ (1h)
+        min_volume_usdt: 5000000   # GIẢM từ $10M → $5M: loosen nhẹ pass 2
+        max_funding_rate: 0.02
+        min_atr_percent: 0.003
+        max_rsi: 90
+        min_rsi: 10
+        top_n: 30                  # TĂNG từ 20 → 30

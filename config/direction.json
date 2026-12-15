@@ -1,0 +1,24 @@
+{
+  "evidence": {
+    "btc_ema": {
+      "weight": 0.25
+    },
+    "btc_4h_change": {
+      "weight": 0.2
+    },
+    "rsi_momentum": {
+      "weight": 0.2
+    },
+    "orderbook_imbalance": {
+      "weight": 0.15
+    },
+    "funding_rate": {
+      "weight": 0.1
+    }
+  },
+  "thresholds": {
+    "conflict_min": 0.45,
+    "neutral_max": 0.15,
+    "signal_min": 0.35
+  }
+}

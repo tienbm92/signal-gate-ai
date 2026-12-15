@@ -1,0 +1,14 @@
+# Signal Gate AI — Position Monitor Configuration
+# Theo dõi positions đang mở, alert khi cần cut/hold
+
+position_monitor:
+  check_interval_seconds: 60
+
+  alert_conditions:
+    pnl_drawdown: 1.5           # % PnL lỗ → alert (alert khi PnL < -1.5%)
+    pnl_target: 3.0             # % PnL đạt target → review
+    rsi_reversal: true           # RSI cross ngược → alert
+    volume_divergence: true      # volume tăng ngược trend → alert
+    funding_spike: 0.1           # funding rate spike → alert
+
+  output: "filtered_market_brief"

@@ -1,0 +1,589 @@
+{
+  "version": "1.1.0",
+  "_comment": "Unified score configuration \u2014 single source of truth for signal, entry, decision, and dynamic adjustments",
+  "_changelog": "v1.1.0 (2026-07-11): Rebalanced evidence weights \u2014 shifted from BTC-dominant macro (27% tf_alignment+btc_correlation) to micro factors (S/R, ADX, patterns, funding). Fixes score inversion where score=10 had 46.7% WR vs score=7 at 80% WR. edge_floor lowered 0.25\u21920.20 to match MIN_EDGE.",
+  "_doc_snapshot_commit": "cb46d2ca281697ee81c08215b6e2d0878910ea1c",
+  "_doc_snapshot_date": "2026-07-06",
+  "_doc_update_flow": "git diff <_doc_snapshot_commit>..HEAD -- backend/src/ config/score-config.json \u2192 ch\u1ec9 audit files thay \u0111\u1ed5i",
+  "signal": {
+    "minScore": 5,
+    "evidence": [
+      {
+        "type": "rsi",
+        "weight": 0.12,
+        "enabled": true
+      },
+      {
+        "type": "macd",
+        "weight": 0.18,
+        "enabled": true
+      },
+      {
+        "type": "volume",
+        "weight": 0.05,
+        "enabled": true
+      },
+      {
+        "type": "sr_proximity",
+        "weight": 0.18,
+        "enabled": true
+      },
+      {
+        "type": "pattern",
+        "weight": 0.14,
+        "enabled": true
+      },
+      {
+        "type": "tf_alignment",
+        "weight": 0.03,
+        "enabled": true
+      },
+      {
+        "type": "btc_correlation",
+        "weight": 0.05,
+        "enabled": true
+      },
+      {
+        "type": "volatility_regime",
+        "weight": 0.08,
+        "enabled": true
+      },
+      {
+        "type": "adx_trend_strength",
+        "weight": 0.12,
+        "enabled": true
+      },
+      {
+        "type": "funding_rate_signal",
+        "weight": 0.05,
+        "enabled": true
+      }
+    ],
+    "mfrAdjustment": {
+      "low": 0,
+      "moderate": -0.5,
+      "elevated": -1.0,
+      "high": -2.0
+    },
+    "signalTypes": {
+      "oversold": {
+        "rsi_max": 45,
+        "sr_distance_pct": 8
+      },
+      "overbought": {
+        "rsi_min": 60,
+        "sr_distance_pct": 8
+      },
+      "volume_spike": {
+        "volume_min_ratio": 1.8
+      },
+      "breakout": {
+        "level_break_pct": 1.0,
+        "volume_min_ratio": 1.5
+      }
+    }
+  },
+  "entry": {
+    "tier0": {
+      "fear_greed_min": 15,
+      "btc_4h_change_min": -5.0,
+      "mfr_max_label": "ELEVATED"
+    },
+    "tier1": {
+      "min_score": 40,
+      "sr_max_distance_pct": 15,
+      "rsi_long_min": 50,
+      "rsi_short_max": 50,
+      "volume_min_ratio": 1.0
+    },
+    "tier2": {
+      "min_volume_24h": 1000000,
+      "min_atr_pct": 1.0,
+      "max_concurrent_positions": 3
+    },
+    "tier3": {
+      "ttl_grace_period_min": 7,
+      "entry_zone_tolerance_pct": 0.5,
+      "_comment": "Edge floor \u2014 hard minimum edge for entry regardless of score. Lowered 0.25\u21920.20 (2026-07-11) to match MIN_EDGE. Old value was blocking entries that had passing edge.",
+      "edge_floor": 0.2,
+      "_comment2": "Max SL distance as ATR multiplier \u2014 caps SL to prevent excessive risk on volatile symbols. Trust-Based Inversion (2026-07-14): HIGH score \u2192 trust signal \u2192 wider SL. LOW score \u2192 protect capital \u2192 tighter SL.",
+      "max_sl_distance_atr": {
+        "high_score": 3.5,
+        "mid_score": 3.0,
+        "low_score": 2.5
+      }
+    },
+    "risk": {
+      "max_leverage": 5,
+      "max_position_size_usd": 1000,
+      "max_total_exposure_usd": 5000,
+      "_comment": "Max potential loss from SL \u00d7 leverage \u2014 reject entry if exceeded",
+      "max_loss_pct": 50.0
+    }
+  },
+  "decision": {
+    "alignment": {
+      "oversold": {
+        "bullish_threshold": 0.1,
+        "conflict_threshold": -0.3
+      },
+      "overbought": {
+        "bearish_threshold": -0.1,
+        "conflict_threshold": 0.3
+      },
+      "volume_spike": {
+        "bullish_threshold": 0.15,
+        "bearish_threshold": -0.15
+      },
+      "breakout": {
+        "bullish_threshold": 0.1,
+        "bearish_threshold": -0.1
+      }
+    },
+    "confirmation": {
+      "volume_min_ratio": 1.2,
+      "mtf_min_adx": 20,
+      "sr_max_distance_pct": 1.5,
+      "strong_min_confirms": 2,
+      "weak_min_confirms": 1
+    },
+    "confidence": {
+      "strong_base": 0.6,
+      "strong_per_confirm": 0.1,
+      "weak": 0.45,
+      "min_gate_score_for_weak": 5
+    },
+    "zones": {
+      "entry_atr_multiplier": 1.5,
+      "invalidation_atr_multiplier": 2.0,
+      "target_atr_multiplier": 3.0
+    },
+    "ttl": {
+      "15m": 60,
+      "1h": 120,
+      "4h": 240
+    }
+  },
+  "learning": {
+    "_comment": "L7 Learning thresholds \u2014 replace hardcoded values in entryWorker",
+    "winrate_block_threshold": 0.25,
+    "avoid_confidence_threshold": 0.6,
+    "rsi_extreme_oversold": 30,
+    "rsi_extreme_oversold_buffer": 40
+  },
+  "dynamicAdjustments": {
+    "_comment": "Performance-driven adjustments \u2014 2D: gate score + real-time market feedback",
+    "performanceTiers": {
+      "enabled": true,
+      "lookbackHours": [
+        4,
+        24
+      ],
+      "_comment": "Tiers evaluated by 24h WR first, then overridden by consecutiveLosses or dailyPnlPct if worse",
+      "tiers": [
+        {
+          "label": "excellent",
+          "wrMin": 0.58,
+          "consecLossMax": 2,
+          "dailyPnlPctMin": 0.0,
+          "scoreBoost": -10,
+          "sizeMultiplier": 2.4,
+          "leverageMultiplier": 1.1,
+          "blockEntry": false
+        },
+        {
+          "label": "good",
+          "wrMin": 0.5,
+          "consecLossMax": 3,
+          "dailyPnlPctMin": -1.0,
+          "scoreBoost": -5,
+          "sizeMultiplier": 2.2,
+          "leverageMultiplier": 1.0,
+          "blockEntry": false
+        },
+        {
+          "label": "normal",
+          "wrMin": 0.42,
+          "consecLossMax": 4,
+          "dailyPnlPctMin": -3.0,
+          "scoreBoost": 0,
+          "sizeMultiplier": 2.0,
+          "leverageMultiplier": 1.0,
+          "blockEntry": false
+        },
+        {
+          "label": "warning",
+          "wrMin": 0.35,
+          "consecLossMax": 5,
+          "dailyPnlPctMin": -5.0,
+          "scoreBoost": 10,
+          "sizeMultiplier": 1.4,
+          "leverageMultiplier": 0.8,
+          "blockEntry": false
+        },
+        {
+          "label": "poor",
+          "wrMin": 0.25,
+          "consecLossMax": 7,
+          "dailyPnlPctMin": -8.0,
+          "scoreBoost": 20,
+          "sizeMultiplier": 0.8,
+          "leverageMultiplier": 0.6,
+          "blockEntry": false
+        },
+        {
+          "label": "critical",
+          "wrMin": 0.0,
+          "consecLossMax": 99,
+          "dailyPnlPctMin": -999,
+          "scoreBoost": 999,
+          "sizeMultiplier": 0.3,
+          "leverageMultiplier": 0.3
+        }
+      ],
+      "_comment2": "Worst-tier wins — if daily PnL triggers 'poor' but WR is 'good', system uses 'poor'"
+    },
+    "circuitBreaker": {
+      "enabled": true,
+      "_comment": "Unified circuit breaker — replaces exitCooldowns + consecLossTracker + perfTier blockEntry. Persisted to DB.",
+      "symbolSlThreshold": 3,
+      "symbolSlWindowHours": 4,
+      "symbolBlockDurationHours": 4,
+      "globalSlThreshold": 10,
+      "globalSlWindowHours": 4,
+      "globalBlockDurationHours": 2,
+      "maxConsecutiveLosses": 4,
+      "testTradeAfterUnblock": true,
+      "testTradeSizeRatio": 0.3
+    },
+    "consecutiveLossCooldown": {
+      "enabled": true,
+      "_comment": "Auto-cooldown per symbol after stop loss events",
+      "rules": [
+        {
+          "losses": 1,
+          "cooldownMin": 30,
+          "reason": "auto_cooldown_after_sl"
+        },
+        {
+          "losses": 2,
+          "cooldownMin": 120,
+          "reason": "auto_blacklist_multiple_sl"
+        },
+        {
+          "losses": 3,
+          "cooldownMin": 360,
+          "reason": "auto_blacklist_repeated_loss"
+        }
+      ]
+    },
+    "dailyLossGuard": {
+      "enabled": true,
+      "_comment": "Daily PnL guard \u2014 pauses entries when daily loss exceeds thresholds. Tighter for small balances.",
+      "thresholds": [
+        {
+          "pnlPct": -2.0,
+          "action": "pause_entries",
+          "reason": "daily_loss_warning"
+        },
+        {
+          "pnlPct": -3.5,
+          "action": "stop_trading",
+          "reason": "daily_loss_critical"
+        }
+      ]
+    },
+    "emergencyThreshold": {
+      "enabled": true,
+      "byGateScore": {
+        "75_plus": -12,
+        "60_to_74": -8,
+        "40_to_59": -8,
+        "below_40": -6
+      },
+      "fallbackByLeverage": {
+        "1_to_2": -15,
+        "3_to_5": -10,
+        "6_to_9": -7,
+        "10_plus": -5
+      }
+    },
+    "positionAgeGuard": {
+      "minMinutes": 10
+    },
+    "symbolCooldown": {
+      "lossStreakBoost": {
+        "minTrades": 3,
+        "maxWinRate": 0.3,
+        "scoreBoost": 15
+      }
+    },
+    "timeBased": {
+      "enabled": true,
+      "timezone": "Asia/Ho_Chi_Minh",
+      "windows": [
+        {
+          "start": "21:00",
+          "end": "23:00",
+          "scoreBoost": 10,
+          "reason": "VN evening chop"
+        }
+      ]
+    },
+    "exitThresholds": {
+      "_comment": "Emergency overrides \u2014 bypass age guard when PnL is critically bad",
+      "_updated": "2026-07-06 \u2014 TRUST-BASED INVERSION: high score = wider exits (trust signal), low score = tighter (protect)",
+      "_reasoning": "Before this, high-score signals were killed earliest (scaleOut 5%, lockBE 3%). Now high-score runs furthest because we trust the signal quality.",
+      "emergencyOverrides": {
+        "enabled": true,
+        "pnlMultiplier": 1.5
+      },
+      "high": {
+        "scoreRange": "7.0-10.0",
+        "emergencySlPct": -8,
+        "drawdownExitPct": 10,
+        "positionAgeGuardMin": 15,
+        "lockBeMinPct": 8,
+        "lockBeMinTimeMin": 30,
+        "scaleOutMinPct": 15,
+        "scaleOutMinTimeMin": 30,
+        "staleTimeStopMin": 480,
+        "tightenSlTimeMin": 300,
+        "emergencyOverrideMin": 5
+      },
+      "mid": {
+        "scoreRange": "5.0-6.9",
+        "emergencySlPct": -6,
+        "drawdownExitPct": 6,
+        "positionAgeGuardMin": 10,
+        "lockBeMinPct": 5,
+        "lockBeMinTimeMin": 20,
+        "scaleOutMinPct": 8,
+        "scaleOutMinTimeMin": 20,
+        "staleTimeStopMin": 300,
+        "tightenSlTimeMin": 180,
+        "emergencyOverrideMin": 4
+      },
+      "low": {
+        "scoreRange": "0.0-4.9",
+        "emergencySlPct": -4,
+        "drawdownExitPct": 4,
+        "positionAgeGuardMin": 5,
+        "lockBeMinPct": 3,
+        "lockBeMinTimeMin": 10,
+        "scaleOutMinPct": 5,
+        "scaleOutMinTimeMin": 15,
+        "staleTimeStopMin": 180,
+        "tightenSlTimeMin": 60,
+        "emergencyOverrideMin": 3
+      }
+    },
+    "entryThresholds": {
+      "enabled": true,
+      "_comment": "Score-driven entry threshold adjustments \u2014 applied to Tier 1 requiredScore. FIXED 2026-05-25: high conviction must NOT lower threshold.",
+      "byGateScore": {
+        "high": {
+          "scoreRange": "7.0-10.0",
+          "adjustment": 0,
+          "reason": "High conviction \u2192 keep threshold"
+        },
+        "mid": {
+          "scoreRange": "5.0-6.9",
+          "adjustment": 5,
+          "reason": "Mid conviction \u2192 stricter"
+        },
+        "low": {
+          "scoreRange": "3.0-4.9",
+          "adjustment": 15,
+          "reason": "Low conviction \u2192 block entry"
+        }
+      },
+      "fallbackAdjustment": 10
+    },
+    "leverage": {
+      "enabled": true,
+      "_comment": "Score-driven leverage multiplier \u2014 applied to dynamic leverage calculation",
+      "byConfidence": [
+        {
+          "confMin": 0.75,
+          "leverage": 5,
+          "label": "high_confidence"
+        },
+        {
+          "confMin": 0.65,
+          "leverage": 4,
+          "label": "medium_high"
+        },
+        {
+          "confMin": 0.55,
+          "leverage": 3,
+          "label": "medium"
+        },
+        {
+          "confMin": 0.0,
+          "leverage": 2,
+          "label": "low_confidence"
+        }
+      ],
+      "byGateScore": {
+        "high": {
+          "scoreRange": "7.0-10.0",
+          "multiplier": 1.2,
+          "reason": "High conviction \u2192 more leverage"
+        },
+        "mid": {
+          "scoreRange": "5.0-6.9",
+          "multiplier": 1.0,
+          "reason": "Mid conviction \u2192 neutral"
+        },
+        "low": {
+          "scoreRange": "3.0-4.9",
+          "multiplier": 0.7,
+          "reason": "Low conviction \u2192 less leverage"
+        }
+      },
+      "fallbackMultiplier": 0.8
+    },
+    "entryZone": {
+      "enabled": true,
+      "_comment": "Score-driven entry zone width multiplier \u2014 higher score = narrower zone",
+      "byGateScore": {
+        "high": {
+          "scoreRange": "7.0-10.0",
+          "bufferMultiplier": 0.6,
+          "reason": "High conviction \u2192 precise entry"
+        },
+        "mid": {
+          "scoreRange": "5.0-6.9",
+          "bufferMultiplier": 1.0,
+          "reason": "Mid conviction \u2192 normal zone"
+        },
+        "low": {
+          "scoreRange": "3.0-4.9",
+          "bufferMultiplier": 1.5,
+          "reason": "Low conviction \u2192 wider zone for confirmation"
+        }
+      },
+      "fallbackMultiplier": 1.0
+    },
+    "positionSizing": {
+      "enabled": true,
+      "basePct": 8.0,
+      "maxPctPerPosition": 20.0,
+      "maxConcurrentPositions": 3,
+      "maxTotalExposurePct": 50.0,
+      "scoreMultiplier": {
+        "numerator": 1.0,
+        "denominator": 30.0,
+        "minMultiplier": 0.5,
+        "maxMultiplier": 1.2
+      },
+      "balanceThresholds": {
+        "low": {
+          "below": 50,
+          "basePct": 3.0
+        },
+        "normal": {
+          "below": 500,
+          "basePct": 8.0
+        },
+        "high": {
+          "below": 999999,
+          "basePct": 5.0
+        }
+      },
+      "volatilityAdjustment": {
+        "atrThreshold": 5.0,
+        "highVolMultiplier": 0.7,
+        "extremeVolMultiplier": 0.5
+      }
+    }
+  },
+  "profitProtection": {
+    "_comment": "Phase 3 P2: Auto scale out + move SL to breakeven when position reaches peak PnL threshold. RAISED 2026-06-07: let winners run longer.",
+    "high": {
+      "peakThreshold": 30,
+      "scaleOutRatio": 0.3
+    },
+    "mid": {
+      "peakThreshold": 35,
+      "scaleOutRatio": 0.3
+    },
+    "low": {
+      "peakThreshold": 25,
+      "scaleOutRatio": 0.5
+    }
+  },
+  "exchange": {
+    "_comment": "Exchange-level constraints",
+    "min_notional_usd": 5.0
+  },
+  "symbolFilter": {
+    "_comment": "Phase 3 P0: Symbols excluded from scanning/entry \u2014 poor performers from research",
+    "blacklist": [
+      "BSBUSDT",
+      "PLAYUSDT",
+      "EDENUSDT",
+      "CGPTUSDT",
+      "UBUSDT",
+      "SKYAIUSDT",
+      "DUSDT",
+      "XLMUSDT",
+      "1000PEPEUSDT",
+      "1000LUNCUSDT",
+      "DRIFTUSDT",
+      "ESPORTSUSDT",
+      "PRLUSDT"
+    ],
+    "_unlock": "After reviewCooldownDays, system re-evaluates blacklisted symbols using recent performance data",
+    "reviewCooldownDays": 7,
+    "unlockCriteria": {
+      "_comment": "Symbol unlocked if ALL criteria met during review",
+      "minRecentTrades": 3,
+      "minWinRate": 0.35,
+      "minAvgPnl": 0.0
+    }
+  },
+  "timeFilter": {
+    "_comment": "Phase 3 P0: Time-based scan frequency \u2014 slower at night, faster in morning",
+    "night": {
+      "hours": [
+        21,
+        22,
+        23,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "scanIntervalMs": 1800000
+    },
+    "morning": {
+      "hours": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "scanIntervalMs": 600000
+    },
+    "afternoon": {
+      "hours": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "scanIntervalMs": 900000
+    }
+  }
+}

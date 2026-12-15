@@ -1,0 +1,49 @@
+# Dynamic Position Sizing Config
+# Controls how much margin to use per trade based on symbol group + dynamic factors
+
+defaults:
+  minPositionPct: 5      # sàn tối thiểu (%)
+  maxPositionPct: 20     # trần tối đa (%)
+  basePct: 10            # mặc định nếu không match group nào
+
+symbolGroups:
+  - name: "stable"
+    symbols: [BTCUSDT, ETHUSDT]
+    minPct: 8
+    maxPct: 25
+    basePct: 15
+
+  - name: "mid-cap"
+    symbols: [SOLUSDT, BNBUSDT, XRPUSDT, ADAUSDT, DOGEUSDT, DOTUSDT, AVAXUSDT, MATICUSDT, LINKUSDT, NEARUSDT]
+    minPct: 5
+    maxPct: 18
+    basePct: 12
+
+  - name: "volatile"
+    symbols: [TRUMPUSDT, DRIFTUSDT, PEPEUSDT, MEMEUSDT, SHIBUSDT, WIFUSDT]
+    minPct: 2
+    maxPct: 8
+    basePct: 5
+
+  - name: "default"
+    # Matches any symbol not in other groups
+    minPct: 5
+    maxPct: 15
+    basePct: 10
+
+# Dynamic multipliers applied to basePct
+dynamicMultipliers:
+  gateScore:
+    - { min: 80, multiplier: 1.0 }   # score >= 80 → 100% of basePct
+    - { min: 60, multiplier: 0.85 }  # score 60-79 → 85%
+    - { min: 40, multiplier: 0.7 }   # score 40-59 → 70%
+    - { min: 0,  multiplier: 0.5 }   # score < 40 → 50%
+
+  symbolWinRate:
+    - { min: 0.60, multiplier: 1.1 }  # win rate >= 60% → +10%
+    - { min: 0.50, multiplier: 1.0 }  # win rate 50-59% → normal
+    - { min: 0.40, multiplier: 0.85 } # win rate 40-49% → -15%
+    - { min: 0,    multiplier: 0.7 }  # win rate < 40% → -30%
+
+# Clamp final result to [minPct, maxPct] of matched group
+clampToRange: true

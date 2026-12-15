@@ -1,0 +1,38 @@
+{
+  "evidence": {
+    "regime_type": {
+      "weight": 0.2,
+      "enabled": true
+    },
+    "atr_spike": {
+      "weight": 0.15,
+      "enabled": true
+    },
+    "adx_extreme": {
+      "weight": 0.1,
+      "enabled": true
+    },
+    "volume_anomaly": {
+      "weight": 0.15,
+      "enabled": true
+    },
+    "funding_rate": {
+      "weight": 0.15,
+      "enabled": true
+    },
+    "oi_change": {
+      "weight": 0.1,
+      "enabled": true
+    },
+    "correlation_break": {
+      "weight": 0.15,
+      "enabled": true
+    }
+  },
+  "thresholds": {
+    "low": 0.25,
+    "moderate": 0.45,
+    "elevated": 0.45,
+    "high": 0.65
+  }
+}

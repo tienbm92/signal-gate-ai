@@ -1,0 +1,12 @@
+{
+  "lastCheck": "2026-04-02T10:01:45.397Z",
+  "timestamp": "2026-04-02T10:01:45.396Z",
+  "healthy": false,
+  "positions": 1,
+  "pending": 0,
+  "hasError": false,
+  "hasDuplicate": false,
+  "interval": 120,
+  "intervalLabel": "2m_ACTIVE",
+  "summary": "Backend: ❌ | Positions: 1 | Pending: 0 | Next: 2m_ACTIVE"
+}

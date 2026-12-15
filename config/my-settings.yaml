@@ -1,0 +1,178 @@
+# ╔══════════════════════════════════════════════════════════╗
+# ║  Signal Gate AI — CẤU HÌNH CÁ NHÂN                     ║
+# ║  File DUY NHẤT bạn cần chỉnh sửa                       ║
+# ║  Các file YAML khác → AI-first, không cần sửa thủ công  ║
+# ╚══════════════════════════════════════════════════════════╝
+
+# ─── EXCHANGE ────────────────────────────────────────────
+# Binance Futures (testnet trước, mainnet sau)
+# ⚠️ API KEY & SECRET: Vui lòng điền vào file secrets.yaml (private)
+exchange:
+  name: "binance"
+  testnet: false                    # ⚠️ true = testnet, false = mainnet (THẬT)
+
+# ─── NEWS API ────────────────────────────────────────────
+# CryptoPanic free tier: 50 req/hour — lấy tin tức crypto với sentiment
+# ⚠️ API KEY: Vui lòng điền vào file secrets.yaml (private)
+# crypto_panic_key: ""
+
+# ─── MAINNET CHECKLIST (khi chuyển từ testnet → mainnet) ─
+# 1. Đã test trên testnet ít nhất 1 tuần
+# 2. Set exchange.testnet: false
+# 3. Set safety.testnet_first: false
+# 4. Đã setup Discord webhooks (nhận alert real-time)
+# 5. Chạy /preflight kiểm tra balance + kết nối
+# 6. Bắt đầu với position nhỏ (2-3% portfolio)
+
+# ─── SYMBOLS & TIMEFRAMES ───────────────────────────────
+# Danh sách coin theo dõi (chỉ dùng khi discovery tắt)
+symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - SOLUSDT
+
+# ─── SYMBOL DISCOVERY (RECOMMEND) ─────────────────
+# AI Scout Agent tự chọn symbols "nóng" từ exchange
+# Khi enabled: symbols ở trên chỉ là fallback, AI sẽ chọn dynamic
+discovery:
+  enabled: true                    # true = AI chọn symbols, false = dùng list cố định
+  base_symbols:                    # Luôn scan (BTC = compass thị trường)
+    - BTCUSDT
+  max_symbols: 30                  # Tăng từ 7 → 30 symbols mỗi lần scan
+  min_volume_24h_usd: 50000000     # Min volume 24h $50M
+  min_change_pct: 2                # Min biến động giá 24h (để lọc coin sideways)
+
+timeframes:
+  primary: "15m"                   # Timeframe chính — 15m cho sideway/quick entry-exit
+  confirm: "1h"                    # Timeframe xác nhận trend
+  # entry: "5m"                    # (Optional) Entry TF — chỉ preset middle dùng
+  # multi_tf:                      # (Optional) Override multi-TF list
+  #   - "1h"
+  #   - "4h"
+
+# ─── TRADE MODE (PRESET) ────────────────────────────────
+# Chọn 1 trong 4 preset — mỗi preset tự set timeframes + delay + thông số
+# Manual overrides ở trên (timeframes, scan_interval) sẽ ĐÈ preset nếu có
+#
+# ┌────────────┬──────────┬─────────┬───────┬───────────┬─────────────┐
+# │ Mode       │ Primary  │ Confirm │ Entry │ Delay (s) │ Trades/day  │
+# ├────────────┼──────────┼─────────┼───────┼───────────┼─────────────┤
+# │ low        │ 4h       │ 1d      │ —     │ 120       │ 1-2         │
+# │ middle ★   │ 4h       │ 1d      │ 15m   │ 60        │ 1-3         │
+# │ high       │ 15m      │ 4h      │ —     │ 30        │ 3-8         │
+# │ veryHigh   │ 15m      │ 1h      │ —     │ 15        │ 10-30       │
+# └────────────┴──────────┴─────────┴───────┴───────────┴─────────────┘
+#
+# low:      Swing trading an toàn, ít noise, phù hợp người mới
+# middle:   ★ RECOMMEND — 4h scan + 15m entry refinement, cân bằng risk/reward
+# high:     Intraday 15m, cần ATR≥1.5%, volume cao, nhiều tín hiệu hơn
+# veryHigh: Scalp 15m/1h, rất nhiều trades, rủi ro cao, cần theo dõi liên tục
+#
+trade_mode: "high"
+
+# ─── EXECUTION MODE ─────────────────────────────────────
+# manual     → Chỉ gợi ý, bạn tự vào lệnh
+# semi-auto  → Tự vào lệnh nhỏ, hỏi xác nhận lệnh lớn
+# full-auto  → Hoàn toàn tự động — AI team quyết định mọi thứ
+execution_mode: "full-auto"
+
+# ─── AUTO EXECUTION MAINNET ─────────────────────────────
+# ⚠️ CHỈ BẬT KHI CHẤP NHẬN RỦI RO — bot sẽ đặt lệnh bằng tiền thật
+allow_auto_mainnet: true
+
+# ─── AI MODELS ──────────────────────────────────────────
+# ⚠️ Model config ĐÃ CHUYỂN sang: backend/config/models.yaml
+# Để đổi model → sửa `active_ide` (vscode/antigravity) trong models.yaml
+# Để đổi model riêng 1 agent → sửa section `profiles` trong models.yaml
+# KHÔNG cần sửa file này cho model nữa.
+
+# ─── LLM BRIDGE (DEPRECATED) ────────────────────────────
+# Không còn dùng — providers chạy ACP stdio trực tiếp (copilot_acp + kilo_acp)
+# Giữ lại để backward compat với code cũ
+llm_proxy_url: "http://localhost:3100"
+
+# ─── SAFETY LIMITS ──────────────────────────────────────
+# ⚠️ QUAN TRỌNG: Đây là giới hạn an toàn, đừng tăng trừ khi chắc chắn
+safety:
+  max_open_positions: 5            # Tối đa bao nhiêu lệnh mở cùng lúc (tăng để vào nhiều lệnh)
+  max_position_pct: 8              # Tăng 5% → 8% → position size lớn hơn, đủ notional cho Binance min
+  max_leverage: 50                 # Max đòn bẩy (khuyến nghị ≤20)
+  min_leverage: 3                  # Giảm 5 → 3 để linh hoạt hơn với risk thấp
+  daily_loss_limit_pct: 3          # Dừng giao dịch nếu thua > 3%/ngày
+  max_trades_per_day: 10           # Tối đa trades/ngày
+  stop_loss_required: true         # BẮT BUỘC có stop loss
+  margin_mode: "cross"             # Cross margin (mặc định) — isolated nếu muốn riêng biệt
+  # Entry price deviation threshold (5% = 0.05) — chặn limit orders quá lệch vs market
+  max_entry_deviation_pct: 5
+  # Khi exchange.testnet=false nhưng testnet_first=true sẽ bị block.
+  # Set false để chạy trực tiếp mainnet (đảm bảo bạn dùng mainnet API keys)
+  testnet_first: false
+
+# ─── LLM BUDGET ─────────────────────────────────────────
+# Giới hạn gọi premium model (OpenAI gpt-4o qua VS Code)
+budget:
+  daily_premium_limit: 30          # Max premium calls/ngày
+  monthly_premium_warning: 1000    # Cảnh báo khi gần limit
+  monthly_premium_hard_stop: 1400  # Dừng hẳn premium calls
+
+# ─── DISCORD NOTIFICATIONS ──────────────────────────────
+# Xem docs/discord-setup.md để tạo webhook
+# ⚠️ WEBHOOK URLS: Vui lòng điền vào file secrets.yaml (private)
+discord:
+  enabled: true                   # Set true để bật thông báo
+
+# ─── SCANNER ────────────────────────────────────────────
+# Điều kiện trigger signal (thường không cần sửa)
+scan_interval_seconds: 60         # (Deprecated) Delay giữa 2 cycles
+heartbeat_range_minutes:          # Khoảng cách giữa các chu kỳ quét (ngẫu nhiên để tránh bot-detection)
+  min: 5
+  max: 15
+min_triggers_for_signal: 2         # Cần ≥2 triggers để tạo signal
+
+# ─── DISCUSSION & CONSENSUS ──────────────────────────────
+# Tinh chỉnh "Bức tường thép" — đa số chọn hướng nào?
+discussion:
+  max_rounds: 3                   # Max lượt phản biện (tăng lên 3 để AI thảo luận kỹ hơn)
+  entry_threshold: 0.75           # Ngưỡng đồng thuận cho Market Order (75% Agent đồng ý)
+  limit_consensus_threshold: 0.5  # Ngưỡng đồng thuận cho Limit Order (Chỉ cần 50% Agent đồng ý)
+  skip_debate_threshold_pct: 85   # Nếu R1 đã đạt 85% -> Skip luôn debate cho nhanh
+
+# ─── AGENT THROTTLING ───────────────────────────────────
+# Độ trễ giữa các bước suy nghĩ của Agent (ReAct Loop)
+throttle_range_ms:
+  min: 1500
+  max: 3500
+
+# ─── TELEGRAM NEWS ──────────────────────────────────────
+# Telegram Bot API để thu thập tin tức từ kênh trading
+# ⚠️ BOT TOKEN: Vui lòng điền vào file secrets.yaml (private)
+telegram:
+  # bot_token: ""
+  channels:                        # Danh sách channels theo dõi
+    - "@ThuanCapital"              # Kênh Việt Nam — tin trading
+    - "@cointelegraph"             # Tin breaking nhanh nhất
+    - "@CoindeskGlobal"            # Tin chuyên sâu, vĩ mô
+    - "@the_block_crypto"          # Nguồn tin alpha, insight
+    - "@TreeNewsFeed"              # Aggregator tin tức cực nhanh
+  poll_interval_seconds: 60        # Poll mỗi 60 giây
+  # enabled: true                  # Tự bật khi có bot_token
+
+# ─── DATA LAYER (Cache + Screener) ──────────────────────
+# Cache TTL: thời gian data còn hợp lệ (seconds)
+# Hết TTL → fetch mới. Tăng TTL = ít API calls, data cũ hơn.
+# Event trigger sẽ force refresh sớm hơn TTL khi có bất thường.
+#
+data_layer:
+#   cache_ttl:
+#     btc_reference: 300           # 5 phút (BTC = compass, cần fresh)
+#     news: 600                    # 10 phút (tin tức không đổi liên tục)
+#     fear_greed: 14400            # 4 giờ (index update 1 lần/ngày)
+#     funding_rates: 900           # 15 phút (reset mỗi 8h)
+#     candles: 60                  # 1 phút (giá thay đổi liên tục)
+#     portfolio: 30                # 30 giây (cần biết position realtime)
+  screener:
+    max_symbols: 15
+#     min_volume_24h_usd: 20000000 # Min volume $20M (lọc shitcoin)
+#     min_change_pct: 1.5          # Min biến động 1.5% (lọc sideways)
+#     always_include:              # Luôn include (BTC = compass)
+#       - BTCUSDT

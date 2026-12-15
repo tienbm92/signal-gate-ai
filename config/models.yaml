@@ -1,0 +1,263 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  Signal Gate AI — MODEL CONFIGURATION (NGUỒN DUY NHẤT)            ║
+# ║                                                                      ║
+# ║  KIẾN TRÚC: role → { model, provider }                             ║
+# ║  → Vai trò quyết định cả model lẫn provider dùng để chạy           ║
+# ║  → Không phụ thuộc vào IDE hay môi trường cụ thể                   ║
+# ║                                                                      ║
+# ║  PROVIDERS (CLI-BASED ONLY):                                        ║
+# ║    ✓ kilo_acp     — Kilo CLI (ACP stdio, BYOK, free tier)          ║
+# ║                                                                      ║
+# ║  ĐÃ XÓA (không còn dùng):                                          ║
+# ║    ✗ alibaba_qwen — HTTP DashScope API (đã migrate sang Kilo)      ║
+# ║    ✗ copilot_acp      — Hết quota (402 errors)                      ║
+# ║    ✗ claude_agent_sdk — Legacy, không chuẩn ACP                     ║
+# ║                                                                      ║
+# ║  MULTI-PROVIDER STRATEGY — TẬN DỤNG SONG SONG 3 ACP:               ║
+# ║    ✓ Tránh rate limit — chia load đều 3 providers                  ║
+# ║    ✓ Dự phòng — 1 provider fail → providers kia backup             ║
+# ║    ✓ Tối ưu free quota — Kilo FREE + Gemini Pro                    ║
+# ║                                                                      ║
+# ║  KILO FREE (không cần BYOK — unlimited):                            ║
+# ║    minimax/minimax-m2.5:free · kilo/auto-free                      ║
+# ║    · kilo/arcee-ai/trinity-large-preview:free (broad knowledge)    ║
+# ║    · kilo/corethink:free (sentiment/thinking)                      ║
+# ║    · kilo/stepfun/step-3.5-flash:free (fast response)              ║
+# ║                                                                      ║
+# ║  GEMINI Pro (1.000-2.000 req/day — Google One AI Pro):              ║
+# ║    gemini-2.0-pro-exp-02-05  — Deep Thinking, strongest             ║
+# ║    gemini-1.5-pro            — Stable, 2M context                   ║
+# ║    gemini-2.0-flash          — Fast, high-frequency                 ║
+# ║    gemini-1.5-flash          — Lightweight                          ║
+# ║                                                                      ║
+# ║  ĐỂ ĐỔI MODEL/PROVIDER: sửa profiles.<role>.model hoặc .provider   ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+
+# ─── PROFILES — Vai trò → { model, provider } (PRIMARY CONFIG) ─────────────
+#
+# CHIẾN LƯỢC: 100% Kilo FREE — Nemotron cho lead_analyst từ 2026-04-21
+#   - Kilo FREE: unlimited, TẤT CẢ agents (kể cả lead_analyst)
+#   - Không còn BYOK quota — tất cả đều free tier
+#
+#   DISTRIBUTION:
+#   - All agents: kilo_acp (100% Kilo FREE)
+#   - Strategic (lead): nemotron-3-super:free — 120B MoE, 38s avg
+#   - Orchestrator, evolution: kilo_acp (100% Kilo FREE)
+#
+#   QUOTA USAGE:
+#   - Kilo FREE: Unlimited — không lo giới hạn
+#
+# MODEL STRENGTHS:
+#   Kilo BYOK (Alibaba — 90k req/month, chỉ dùng cho lead_analyst):
+#     qwen3-max-2026-01-23  Text + Deep Thinking           → Strategic logic, phản biện
+#     qwen3.5-plus          Text + Deep Thinking + VISUAL  → Synthesis + chart reading
+#     qwen3-coder-next      Text (code-specialized)        → Code analysis, post-mortem
+#     glm-5   (Zhipu)       Text + Deep Thinking           → Efficient, nhanh, pattern analysis
+#     kimi-k2.5 (Kimi)      Text + Deep Thinking + VISUAL  → 1M context, data-heavy
+#
+#   Kilo FREE (unlimited — TẤT CẢ agents):
+#     nemotron-3-super:free   120B MoE, 38s avg, 100% success  → Lead Analyst (benchmark winner)
+#     minimax-m2.5:free       Text                           → General, unlimited
+#     trinity-large:free      Broad knowledge                → Macro, big picture
+#     corethink:free          Thinking capability            → Sentiment, data batch
+#     step-3.5-flash:free     Fast response                  → Scout, momentum
+#
+# ESTIMATED QUOTA:
+#   Kilo FREE: Unlimited — không lo giới hạn
+#   Total: 100% free, zero cost
+#
+profiles:
+
+  # ── Lead Analyst ──────────────────────────────────────────────────────
+  # Vai trò:  Tổng chỉ huy — phân tích chiến lược, đặt vấn đề cho team
+  # Tần suất: THẤP — ~100-200 req/tháng
+  # Cost:     Kilo FREE (unlimited)
+  # Model:    kilo/nvidia/nemotron-3-super-120b-a12b:free — 120B MoE, fast (38s avg), 0% timeout
+  # ✅ Benchmark 2026-04-21: nemotron(38s) vs step-flash(40s) vs dola-seed(49s) vs grok(58s)
+  # Model:    kilo/nvidia/nemotron-3-super-120b-a12b:free — FREE, 38s avg latency (benchmark 2026-04-21)
+  # ✅ Đổi bailian/glm-5 → nemotron-3-super:free (2026-04-21: benchmark winner, 0% timeout, FREE tier)
+  lead_analyst:
+    description: "Tổng chỉ huy — phân tích chiến lược, tư duy phản biện cao"
+    model: "kilo/nvidia/nemotron-3-super-120b-a12b:free"
+    provider: "kilo_acp"
+
+  # ── Gate Manager ──────────────────────────────────────────────────────
+  # Vai trò:  Cổng lọc — score tín hiệu 1-10, routing BASIC/PREMIUM
+  # Tần suất: RẤT CAO — 200-500 calls/ngày
+  # Cost:     Kilo FREE (unlimited)
+  # Model:    kilo/stepfun/step-3.5-flash:free — Fast response, stable (FIX 2026-04-04)
+  # ✅ Đổi từ minimax-m2.5:free → step-3.5-flash:free (tránh empty response issue)
+  gate_manager:
+    description: "Cổng lọc — score signal 1-10, routing BASIC/PREMIUM"
+    model: "kilo/stepfun/step-3.5-flash:free"
+    provider: "kilo_acp"
+
+  # ── Orchestrator ──────────────────────────────────────────────────────
+  # Vai trò:  Tổng hợp final — synthesis ý kiến team, ra quyết định giao dịch
+  # Tần suất: TRUNG BÌNH — ~300-600 req/tháng (signals qua gate)
+  # Cost:     Kilo BYOK (Alibaba) — ~300-600/90,000 = 0.3-0.7% quota
+  # Model:    bailian/glm-5 — Deep Thinking, pattern detection, synthesis tốt
+  # ✅ Đổi từ corethink:free → glm-5 (chất lượng synthesis cao hơn)
+  orchestrator:
+    description: "Tổng hợp cuối — quyết định final sau khi nghe team"
+    model: "bailian/glm-5"
+    provider: "kilo_acp"
+
+  # ── Data Heavy Analyst ────────────────────────────────────────────────
+  # Vai trò:  Volume/OI batch, NLP news dump, funding rates — data-heavy
+  # Tần suất: TRUNG BÌNH — ~40-80 req/tháng (batch-oriented, nhiều data)
+  # Cost:     Kilo FREE (unlimited) — không tốn Gemini hay Alibaba quota
+  # Model:    kilo/corethink:free — Thinking capability, tốt cho data batch analysis
+  # ✅ Dùng Kilo FREE model — unlimited, không lo quota
+  data_heavy_analyst:
+    description: "Phân tích dữ liệu nặng — Volume/OI, NLP batch, funding"
+    model: "kilo/corethink:free"
+    provider: "kilo_acp"
+
+  # ── Deep Analyst ──────────────────────────────────────────────────────
+  # Vai trò:  Phân tích sâu — trend, macro, sentiment (cần context dài)
+  # Tần suất: TRUNG BÌNH — ~50-100 req/tháng
+  # Cost:     Kilo FREE (unlimited)
+  # Model:    kilo/corethink:free — Deep Thinking, tốt cho analysis sâu
+  deep_analyst:
+    description: "Phân tích sâu — trend, macro, sentiment"
+    model: "kilo/corethink:free"
+    provider: "kilo_acp"
+
+  # ── Fast Scout ────────────────────────────────────────────────────────
+  # Vai trò:  Momentum check, Orderbook scan, market discovery — high-freq
+  # Tần suất: CAO — 100-300 calls/ngày
+  # Cost:     Kilo FREE (unlimited) — không tốn Gemini hay Alibaba quota
+  # Model:    kilo/stepfun/step-3.5-flash:free — Fastest response, free tier
+  # ✅ Dùng Kilo FREE flash model để tối ưu tốc độ + chi phí
+  fast_scout:
+    description: "Tác vụ nhanh, rẻ — Momentum, Orderbook, discovery"
+    model: "kilo/stepfun/step-3.5-flash:free"
+    provider: "kilo_acp"
+
+  # ── Evolution Engine ──────────────────────────────────────────────────
+  # Vai trò:  Post-Mortem — phân tích trade log, code logic, học từ thất bại
+  # Tần suất: THẤP — ~30 req/tháng (scheduled/on-demand)
+  # Cost:     Kilo FREE (unlimited) — không tốn Alibaba quota
+  # Model:    kilo/corethink:free — Deep Thinking, tốt cho code reasoning
+  # ✅ Chuyển từ Alibaba BYOK → Kilo FREE (tối ưu chi phí)
+  evolution_engine:
+    description: "Post-Mortem & học từ thất bại — code reasoning sâu"
+    model: "kilo/corethink:free"
+    provider: "kilo_acp"
+
+  # ── Recovery Specialist ───────────────────────────────────────────────
+  # Vai trò:  Xử lý lệnh lỗ sâu (PnL < -3%) — tính recovery probability, dynamic exit
+  # Tần suất: THẤP — chỉ gọi khi có lệnh lỗ sâu, ~10-30 req/tháng
+  # Cost:     Kilo BYOK (Alibaba) — ~30/90,000 = 0.03% quota
+  # Model:    bailian/glm-5 — Deep Thinking, efficient, tốt cho risk analysis
+  # ✅ Agent chuyên biệt, không làm nhiễu lead_analyst
+  recovery_specialist:
+    description: "Deep loss recovery — recovery probability, dynamic exit levels, emergency cut"
+    model: "bailian/glm-5"
+    provider: "kilo_acp"
+
+  # ── Free Model (unlimited — dùng cho retry/fallback) ────────────────────
+  # Vai trò:  Model free tier cho các lần retry, fallback, batch processing
+  # Tần suất: CAO — dùng bởi worker retry logic
+  # Cost:     Kilo FREE (unlimited)
+  # Model:    kilo/minimax/minimax-m2.5:free — General purpose, unlimited
+  free_model:
+    description: "Free model cho retry/fallback batch processing"
+    model: "kilo/minimax/minimax-m2.5:free"
+    provider: "kilo_acp"
+
+  # ── BYOK Model (Alibaba quota — dùng cho retry/fallback) ────────────────
+  # Vai trò:  Model BYOK cho lần retry cuối cùng khi free model fail
+  # Tần suất: THẤP — chỉ dùng khi free model thất bại
+  # Cost:     Kilo BYOK (Alibaba) — ~10-50 req/tháng (chỉ retry)
+  # Model:    bailian/qwen3.6-plus — Deep Thinking, reliable JSON output
+  byok_model:
+    description: "BYOK model cho final retry khi free model fail"
+    model: "bailian/qwen3.6-plus"
+    provider: "kilo_acp"
+
+  # ── DCA Specialist ────────────────────────────────────────────────────
+  # Vai trò:  Dollar Cost Averaging decision — có nên mua thêm để kéo entry không
+  # Tần suất: THẤP — chỉ gọi khi PnL < -5% và recovery_specialist confirm HIGH
+  # Cost:     Kilo BYOK (Alibaba) — ~20-50 req/tháng (cực kỳ cẩn trọng)
+  # Model:    bailian/glm-5 — Deep Thinking, pattern recognition, risk analysis
+  # ⚠️ MỖI LẦN DCA LÀ TĂNG RỦI RO — Chỉ call khi confidence > 70%
+  dca_specialist:
+    description: "DCA decision — mua thêm để kéo entry, tính toán tier & exit strategy"
+    model: "bailian/glm-5"
+    provider: "kilo_acp"
+
+# ─── AGENT → PROFILE MAPPING ─────────────────────────────────────────────────
+# Map agent_id → profile name
+# Dùng bởi resolveForAgent(agentId) → { model, provider }
+#
+# Active mappings (đang được sử dụng):
+#   gate, lead, trend, momentum, volume-oi, orderbook, macro, sentiment,
+#   news_analyzer, orchestrator, scout, evolution
+#
+# Legacy mappings (có thể obsolete - cần audit để xác định có còn dùng không):
+#   *_agent suffix (dùng bởi DB/interAgentTools từ phiên bản cũ)
+agent_profiles:
+  gate: "gate_manager"
+  lead: "lead_analyst"
+  trend: "deep_analyst"
+  macro: "deep_analyst"
+  sentiment: "deep_analyst"
+  momentum: "fast_scout"
+  volume-oi: "data_heavy_analyst"
+  orderbook: "fast_scout"
+  news_analyzer: "data_heavy_analyst"
+  orchestrator: "orchestrator"
+  scout: "fast_scout"
+  evolution: "evolution_engine"
+  recovery_specialist: "recovery_specialist"
+  dca_specialist: "dca_specialist"
+  # Legacy agent_id format (suffix _agent — từ DB / interAgentTools)
+  lead_agent: "lead_analyst"
+  gate_agent: "gate_manager"
+  orchestrator_agent: "orchestrator"
+  evolution_agent: "evolution_engine"
+  trend_agent: "deep_analyst"
+  macro_agent: "deep_analyst"
+  sentiment_agent: "deep_analyst"
+  volume_oi_agent: "data_heavy_analyst"
+  news_analyzer_agent: "data_heavy_analyst"
+  momentum_agent: "fast_scout"
+  orderbook_agent: "fast_scout"
+  scout_agent: "fast_scout"
+  # Worker retry/fallback mappings
+  free_model: "free_model"
+  byok_model: "byok_model"
+
+# ─── PROVIDER SETTINGS ───────────────────────────────────────────────────────
+# Cấu hình kết nối cho từng CLI/provider
+provider_settings:
+
+  # Kilo CLI — ACP stdio, BYOK Alibaba Coding Plan + free tier
+  # Install:    npm install -g @kilocode/cli
+  # BYOK setup: https://app.kilo.ai/byok  (setup Alibaba key tại đây)
+  # Credentials: ~/.config/kilo/opencode.json
+  #
+  # ALIBABA CODING PLAN (via BYOK) — 90,000 req/month (chỉ dùng cho lead_analyst):
+  #   bailian/qwen3-max-2026-01-23   → lead_analyst     (Deep Thinking)
+  #   bailian/glm-5                  → trend_analyst    (Deep Thinking, efficient)
+  #
+  # FREE tier (không cần BYOK — unlimited):
+  #   kilo/stepfun/step-3.5-flash:free    → fast_scout, gate_manager (fast response)
+  #   kilo/arcee-ai/trinity-large:free    → macro_analyst (broad knowledge)
+  #   kilo/corethink:free                 → sentiment, data_heavy, orchestrator, evolution
+  #   kilo/minimax/minimax-m2.5:free      → backup (general purpose)
+  #   kilo/auto-free                      → auto-route free
+  kilo_acp:
+    timeout_ms: 600000
+
+  # DEPRECATED: Gemini CLI — ACP stdio (không còn dùng từ 2026-03-13)
+  # Lý do: Tất cả agents đã migrate sang Kilo FREE
+  # Migration: gemini_acp → kilo_acp (see profiles above)
+  # gemini_acp:
+  #   timeout_ms: 120000
+
+  # DEPRECATED: copilot_acp — Hết quota (402 errors)
+  # DEPRECATED: claude_agent_sdk — Legacy, không chuẩn ACP
+  # DEPRECATED: alibaba_qwen — HTTP DashScope API (đã migrate sang kilo_acp)

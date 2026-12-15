@@ -1,0 +1,48 @@
+{
+  "patterns": {
+    "regime_mismatch": {
+      "enabled": true
+    },
+    "quick_loss": {
+      "enabled": true,
+      "max_hold_time_min": 15
+    },
+    "strong_entry": {
+      "enabled": true,
+      "min_pnl_pct": 2,
+      "max_time_min": 30
+    },
+    "sl_proximity_fail": {
+      "enabled": true,
+      "max_sl_distance_pct": 0.5
+    },
+    "counter_trend_win": {
+      "enabled": true
+    },
+    "volume_confirm_win": {
+      "enabled": true,
+      "min_volume_ratio": 2
+    },
+    "mfr_reject_win": {
+      "enabled": true
+    }
+  },
+  "distillation": {
+    "avoid": {
+      "min_occurrences": 5,
+      "max_win_rate": 0.3
+    },
+    "prioritize": {
+      "min_occurrences": 5,
+      "min_win_rate": 0.7
+    },
+    "early_exit": {
+      "min_occurrences": 3,
+      "max_avg_pnl": -1.5
+    }
+  },
+  "retention": {
+    "max_pattern_age_days": 30,
+    "min_occurrences_to_keep": 3
+  }
+}

@@ -1,0 +1,14 @@
+# Signal Gate AI — Discord Configuration
+# Webhook cho Phase 0-1, bot cho Phase 2+
+# Mỗi channel có mục đích riêng, mỗi agent gửi với tên + emoji riêng
+
+enabled: true   # Điều khiển thực tế qua my-settings.yaml / secrets.yaml
+
+webhooks:
+  signals: ""      # Final trade decisions + gate results (quan trọng nhất)
+  discussion: ""   # Agent opinions, voting, thảo luận nội bộ team
+  monitor: ""      # Position alerts, PnL warnings
+  errors: ""       # Pipeline errors, API failures
+  trade_signals: "" # Kênh signal riêng cho bên thứ 3 (chỉ TRADE_READY)
+
+thread_auto_archive: 1440  # Archive thread sau 24h (phút)

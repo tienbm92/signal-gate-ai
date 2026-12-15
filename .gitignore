@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build output
+dist/
+out/
+*.vsix
+
+# Environment
+.env
+.env.local
+
+# Human config (Chứa API keys — KHÔNG commit)
+config/secrets.yaml
+config/secrets.local.yaml
+
+# IDE
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/mcp.json
+!.vscode/extensions.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data (runtime generated)
+data/
+data/discussions/*.jsonl
+data/memory/short_term/*.jsonl
+data/memory/long_term.db
+data/logs/*.log
+
+# Logs (tslog rotating output)
+logs/
+
+# TypeScript
+*.tsbuildinfo
+
+# Test
+coverage/
+.nyc_output/
+.backend.pid
+backend/src/db/*.db
+heap-snapshots

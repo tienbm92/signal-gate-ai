@@ -1,0 +1,44 @@
+# Signal Gate AI — Trading Configuration
+# Execution mode, safety rules, pre-flight checks
+#
+# ─── CONFIG PRIORITY (QUAN TRỌNG) ──────────────────────────
+# 1. my-settings.yaml  → User settings, override TẤT CẢ
+# 2. trading.yaml      → Base defaults, được apply TRƯỚC
+# 3. secrets.yaml      → API keys, webhooks (nhạy cảm)
+#
+# ⚠️ ĐỪNG SỬA FILE NÀY để thay đổi execution mode!
+# → Sửa execution_mode trong my-settings.yaml thay vì file này.
+# File này chỉ dùng làm tham khảo default values.
+
+execution:
+  mode: "full-auto"  # manual | semi-auto | full-auto (default)
+                     # ⚠️ Override trong my-settings.yaml nếu cần
+
+  semi_auto_rules:
+    auto_below_usd: 50
+    confirm_above_usd: 50
+    max_auto_trades_per_day: 10
+
+  safety:
+    max_open_positions: 3       # ⚠️ MAX lệnh mở cùng lúc
+    max_position_pct: 5         # Max 5% portfolio mỗi trade
+    max_leverage: 5             # Max 5x
+    min_leverage: 1             # Min leverage (AI không chọn thấp hơn)
+    stop_loss_required: true    # BẮT BUỘC có SL
+    daily_loss_limit_pct: 3     # Dừng nếu loss > 3%/ngày
+    max_trades_per_day: 10
+    testnet_first: true         # Phase 0: testnet only
+    margin_mode: "cross"        # cross: dùng chung balance (khó bị liq) | isolated: riêng từng position
+    max_entry_deviation_pct: 5  # Entry price deviation threshold (5% = 0.05)
+
+  pre_flight:
+    - "get_position_info"
+    - "check_open_count"
+    - "get_balance"
+    - "check_daily_pnl"
+
+budget:
+  daily_premium_limit: 30
+  monthly_premium_warning: 1000
+  monthly_premium_hard_stop: 1400
+  gate_score_auto_adjust: true

@@ -1,0 +1,126 @@
+# Signal Gate AI — Agent Configuration
+# Mỗi agent chuyên 1 khía cạnh, scope hẹp → free model accurate hơn
+#
+# MODEL & CLI: Cấu hình qua `profile` → backend/config/models.yaml (nguồn duy nhất)
+#   profile quyết định cả model lẫn CLI: vai trò → { model, cli }
+#   model: "free" | "premium"  → chỉ dùng để track budget
+#
+# OVERRIDE CLI (tùy chọn):
+#   Thêm `provider: "copilot_acp"` vào agent để force 1 CLI cụ thể
+#   Nếu không set → cli lấy từ profile trong models.yaml
+
+system:
+  name: "Signal Gate AI Trading Team"
+  version: "0.1.0"
+  timezone: "Asia/Ho_Chi_Minh"
+
+llm:
+  provider: "alibaba_qwen"   # Default CLI hint — thực tế resolve từ profile trong models.yaml
+  timeout: 30
+  max_retries: 3
+
+agents:
+  gate:
+    name: "Gate Agent"
+    emoji: "🚦"
+    model: "free"
+    profile: "gate_manager"   # → glm-5 / alibaba_qwen (Deep Thinking, efficient filter)
+    role: "gate"
+    description: "Đánh giá sơ bộ signal, score 1-10, routing BASIC/PREMIUM"
+
+  lead:
+    name: "Lead Analyst"
+    emoji: "🧠"
+    model: "premium"
+    profile: "lead_analyst"   # → qwen3-max-2026-01-23 / alibaba_qwen (strongest reasoning)
+    role: "lead"
+    description: "Phân tích tổng quan, đặt vấn đề cho team thảo luận"
+
+  trend:
+    name: "Trend Agent"
+    emoji: "📈"
+    model: "free"
+    profile: "deep_analyst"   # → kimi-k2.5 / alibaba_qwen (1M context, chart Visual)
+    role: "specialist"
+    paths: ["BASIC", "PREMIUM"]
+    description: "Chỉ phân tích trend: EMA, ADX, trendlines, chart patterns"
+
+  momentum:
+    name: "Momentum Agent"
+    emoji: "⚡"
+    model: "free"
+    profile: "fast_scout"     # → gpt-5-mini / copilot_acp (0x free, tốc độ)
+    role: "specialist"
+    paths: ["BASIC", "PREMIUM"]
+    description: "Chỉ phân tích momentum: RSI, MACD, Stochastic, ROC"
+
+  volume-oi:
+    name: "Volume/OI Agent"
+    emoji: "📊"
+    model: "free"
+    profile: "data_heavy_analyst"  # → kimi-k2.5 / alibaba_qwen (1M context)
+    role: "specialist"
+    paths: ["BASIC", "PREMIUM"]
+    description: "Chỉ phân tích volume, Open Interest, funding rate, liquidations"
+
+  orderbook:
+    name: "Orderbook Agent"
+    emoji: "📋"
+    model: "free"
+    profile: "fast_scout"     # → gpt-5-mini / copilot_acp (0x free)
+    role: "specialist"
+    paths: ["BASIC", "PREMIUM"]
+    description: "Chỉ phân tích orderbook depth, support/resistance, liquidity walls"
+
+  macro:
+    name: "Macro Agent"
+    emoji: "🌍"
+    model: "free"
+    profile: "deep_analyst"   # → kimi-k2.5 / alibaba_qwen
+    role: "specialist"
+    paths: ["BASIC", "PREMIUM"]
+    description: "BTC trend, BTC dominance, market sentiment, DXY correlation"
+
+  sentiment:
+    name: "Sentiment Agent"
+    emoji: "📰"
+    model: "free"
+    profile: "deep_analyst"   # → kimi-k2.5 / alibaba_qwen
+    role: "specialist"
+    paths: ["BASIC", "PREMIUM"]
+    description: "News analysis, Fear&Greed, narrative shifts, event impact"
+
+  news_analyzer:
+    name: "News Analyzer"
+    emoji: "🗞️"
+    model: "premium"
+    profile: "data_heavy_analyst"  # → kimi-k2.5 / alibaba_qwen (1M context NLP)
+    role: "analyzer"
+    description: "Phân tích batch tin tức bằng AI — sentiment, impact, market regime"
+
+  orchestrator:
+    name: "Orchestrator"
+    emoji: "🎯"
+    model: "free"
+    profile: "orchestrator"   # → qwen3.5-plus / alibaba_qwen (Visual + Deep Thinking)
+    role: "orchestrator"
+    description: "Tổng hợp tất cả opinions, đưa ra quyết định cuối cùng"
+
+  scout:
+    name: "Market Scout"
+    emoji: "🔭"
+    model: "free"
+    profile: "fast_scout"     # → gpt-5-mini / copilot_acp (0x free, fast discovery)
+    role: "scout"
+    description: "Khám phá symbols nóng từ market data, chọn watchlist tối ưu"
+
+discussion:
+  max_rounds: 2
+  entry_threshold: 0.8
+  exit_threshold: 0.6
+  no_consensus_action: "SKIP"
+  round1_parallel: false   # ⚠️ Kilo ACP rate limit — chạy tuần tự
+  round2_parallel: false   # Luôn tuần tự để tránh race condition
+  skip_debate_threshold_pct: 85    # R1 agreement >= 85% → skip R2, tiết kiệm LLM
+  throttle_delay_ms: 2000  # Delay giữa mỗi agent call (chống rate limit)
+

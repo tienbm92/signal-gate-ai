@@ -1,0 +1,153 @@
+version: '3.8'
+
+# =============================================================================
+# Signal Gate AI - Local Development Docker Compose
+# =============================================================================
+# Usage:
+#   docker-compose up -d          # Start all services
+#   docker-compose up backend     # Start only backend
+#   docker-compose logs -f        # Follow logs
+#   docker-compose down -v        # Stop and remove volumes
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Backend Application
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: signal-gate-backend
+    restart: unless-stopped
+    ports:
+      - "3101:3101"  # Main API
+      - "3002:3002"  # MCP Server
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://signal_gate:signal_gate_pass@postgres:5432/signal_gate
+      - REDIS_URL=redis://redis:6379
+      - LOG_LEVEL=info
+      # Add your API keys here or use .env file
+      - BINANCE_TESTNET=true
+    env_file:
+      - ../.env
+    volumes:
+      # Mount config directory for easy updates
+      - ./config:/app/config:ro
+      # Mount logs for debugging
+      - ./logs:/app/logs
+      # Mount data directory
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - signal-gate-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3101/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL Database
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15-alpine
+    container_name: signal-gate-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=signal_gate
+      - POSTGRES_PASSWORD=signal_gate_pass
+      - POSTGRES_DB=signal_gate
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Optional: Initialize with schema
+      # - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - signal-gate-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signal_gate"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Redis Cache
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: signal-gate-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - signal-gate-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Redis Commander (Optional - Redis GUI)
+  # ---------------------------------------------------------------------------
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: signal-gate-redis-gui
+    restart: unless-stopped
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "8081:8081"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - signal-gate-network
+    profiles:
+      - tools  # Only starts with: docker-compose --profile tools up
+
+  # ---------------------------------------------------------------------------
+  # Adminer (Optional - Database GUI)
+  # ---------------------------------------------------------------------------
+  adminer:
+    image: adminer:latest
+    container_name: signal-gate-db-gui
+    restart: unless-stopped
+    environment:
+      - ADMINER_DEFAULT_SERVER=postgres
+    ports:
+      - "8082:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - signal-gate-network
+    profiles:
+      - tools  # Only starts with: docker-compose --profile tools up
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  signal-gate-network:
+    driver: bridge

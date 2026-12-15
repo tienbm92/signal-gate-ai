@@ -1,0 +1,42 @@
+# Scale-In Engine — Dynamic Position Management Config
+# Tăng PnL lệnh thắng bằng scale-in, không tăng risk lệnh thua.
+
+scaleInEngine:
+  enabled: true              # Master switch — ENABLED after dry-run verification
+  dryRun: false              # Live mode: place real orders
+  logLevel: info             # debug | info | warn | error
+  metricsEnabled: true       # Log to scale_in_metrics table
+
+  scaleIn:
+    enabled: true
+    pnlThreshold: 3.0        # Min unrealized PnL % to trigger
+    minEdgeRetention: 0.50   # Edge must not be eroded below this
+    minReScoreAdjust: -1     # ReScore adjustment floor (>= -1 means score stable/improving)
+    maxScales: 2             # Max scale-in attempts per position
+    minAgeMinutes: 3         # Minimum trade age before first scale-in
+    maxTotalMarginPct: 15    # Hard cap: total margin % of balance
+    ratios:
+      - 0.50                 # Scale #1: 50% of original size
+      - 0.30                 # Scale #2: 30% of original size
+
+  partialExit:
+    enabled: true
+    rescoreDecayThreshold: -2       # ReScore drop triggers partial exit
+    rescoreDecayConsecutive: 2      # Consecutive cycles needed
+    rescoreDecayExitRatio: 0.30     # Exit 30% of remaining position
+    drawdownExitPct: 5.0            # Drawdown from peak % to trigger
+    drawdownExitRatio: 0.50         # Exit 50% of remaining position
+    minEdgeRetention: 0.35          # Edge below this → partial exit
+    minEdgeExitRatio: 0.40          # Exit 40% when edge too low
+
+  trailSl:
+    enabled: true
+    activationPct: 5.0       # Peak PnL % to start trailing
+    distancePct: 2.0         # Trail distance from peak (% of price)
+
+  safety:
+    maxScaleInLossStreak: 3         # Block scale-in after N consecutive scale-in losses
+    scaleInBlockDurationMinutes: 120 # Block duration when loss streak hit
+    cooldownAfterPartialExitMinutes: 15  # Block scale-in after partial exit
+    globalLossThreshold: 5          # Global scale-in losses to trigger system-wide block
+    globalBlockDurationMinutes: 60  # Global block duration

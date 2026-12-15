@@ -1,0 +1,57 @@
+# Protective Config — Breakeven & Trailing Stop
+# Thay đổi file này → pm2 restart signal-gate → có hiệu lực ngay (không cần deploy)
+#
+# Lưu ý: Tất cả threshold dùng RAW (unleveraged) PnL%
+
+protective:
+  breakeven:
+    enabled: true
+
+  trailing:
+    enabled: true
+    minMoveIntervalMs: 120000       # 2 phút (match position cycle)
+
+    # Tiered trailing — RAW (unleveraged) PnL%
+    tiers:
+      - pnlThreshold: 1.5          # +1.5% unleveraged → move SL to breakeven
+        action: breakeven
+
+      - pnlThreshold: 3.0          # +3% unleveraged → trail @ 2.0% distance
+        distance: 2.0
+        action: trail
+
+      - pnlThreshold: 6.0          # +6% unleveraged → trail @ 1.5% distance
+        distance: 1.5
+        action: trail
+
+      - pnlThreshold: 10.0         # +10% unleveraged → trail @ 1.0% distance
+        distance: 1.0
+        action: trail
+
+  # Score-based breakeven thresholds (dùng bởi checkBreakeven())
+  # Gate score càng cao → breakeven càng sớm
+  breakevenByScore:
+    - minGateScore: 75
+      minPnl: 0.8
+      minTimeMin: 5
+
+    - minGateScore: 60
+      minPnl: 1.0
+      minTimeMin: 5
+
+    - minGateScore: 40
+      minPnl: 1.2
+      minTimeMin: 5
+
+    - minGateScore: 1              # score 1-39 — conservative
+      minPnl: 1.5
+      minTimeMin: 5
+
+    - minGateScore: 0              # unknown / undefined gateScore
+      minPnl: 1.0
+      minTimeMin: 5
+
+  emergency:
+    enabled: true
+    reverseThreshold: 3.0          # -3% từ peak → close
+    pnlMinThreshold: 3.0           # Chỉ close nếu PnL > +3%
