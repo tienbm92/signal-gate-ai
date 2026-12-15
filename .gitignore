@@ -27,7 +27,7 @@ config/secrets.local.yaml
 Thumbs.db
 
 # Data (runtime generated)
-data/
+/data/
 data/discussions/*.jsonl
 data/memory/short_term/*.jsonl
 data/memory/long_term.db
